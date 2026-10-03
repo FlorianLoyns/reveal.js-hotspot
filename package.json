@@ -1,6 +1,6 @@
 {
   "name": "reveal.js-hotspot",
-  "version": "1.5.1",
+  "version": "1.6.2",
   "description": "Annotate an image in place: markers on the picture, a tap opens the explanation beside them. Positions are percentages, so nothing is measured at runtime. Built-in multimodal-style full screen keeps the markers working; in ?print-pdf the numbered picture stays on its slide and its full legend prints on a page of its own, so nothing is cut off.",
   "keywords": [
     "reveal",

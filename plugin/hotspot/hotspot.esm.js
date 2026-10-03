@@ -1,5 +1,5 @@
 /*!
- * reveal.js-hotspot 1.5.1
+ * reveal.js-hotspot 1.6.2
  * Annotate an image in place: markers sit on the picture, a tap opens the
  * explanation right next to them, the next tap closes it. One behaviour, no
  * modes. The corner button opens the figure full screen in a multimodal-style
@@ -12,9 +12,27 @@
  * @license MIT
  * Docs & options: see README.
  */
+
 'use strict';
 
-var VERSION = '1.5.1';
+/* ---- Druck: überall gleich erkannt und gleich ausgegeben ----
+   reveal.js baut die Druckansicht mit ?print-pdf in der URL (oder view:'print'
+   in der Konfiguration) und setzt dann nur Klassen an <html>; @media print greift
+   erst im Druckdialog. Darum jede Druckregel zweimal: für den Druckdialog und
+   für die ?print-pdf-Ansicht – so sieht die Vorschau im Browser aus wie das PDF. */
+function isPrintView(deck){
+  if (/(?:\?|&)print-pdf\b/i.test(window.location.search)) return true;
+  var c = deck && deck.getConfig ? deck.getConfig() : null;
+  return !!(c && c.view === 'print');
+}
+function printCSS(css){
+  var pdf = css.replace(/(^|\})([^{}]+)\{/g, function (m, vor, sel) {
+    return vor + sel.split(',').map(function (s) { return 'html.print-pdf ' + s.trim(); }).join(',') + '{';
+  });
+  return '@media print{' + css + '}' + pdf;
+}
+
+var VERSION = '1.6.2';
 
 /* ------------------------------------------------------------------ *
  * CSS — aus dem Plugin heraus eingehängt, ein Deck braucht nur eine
@@ -167,33 +185,32 @@ function injectCSS(o) {
     ".reveal .hotspot .hotspot-dot{width:" + Math.round(o.dot * 1.2) + "px;height:"
       + Math.round(o.dot * 1.2) + "px}",
     ".reveal .hotspot .hotspot-n{display:block;font-size:" + Math.round(o.dot * .55) + "px}",
+    /* Weiche Schatten legt Chrome im PDF als Rasterbild ab – Vorschau, Acrobat
+       und viele Drucker zeigen es als graues Kästchen um jeden Marker.
+       Im Druck daher nur der weiße Ring. */
+    ".reveal .hotspot .hotspot-dot{box-shadow:0 0 0 " + o.ring + "px #fff !important}",
     ".reveal .hotspot-pop,.reveal .hotspot-hint,.reveal .hotspot-zoom,"
       + ".reveal .hotspot-overlay{display:none !important}",
     /* Die im Block eingebettete Legende bleibt im Druck versteckt – die
        sichtbare Liste steht auf einer eigenen, von reveal erzeugten Folie
        (siehe printLegendSlides), sonst würde reveal sie am Blattrand kappen. */
     ".reveal .hotspot-block > .hotspot-legend{display:none}",
-    /* Die eigene Legenden-Folie: großzügig, lesbar, eine volle Seite. */
+    /* Die eigene Legenden-Folie: großzügig, lesbar, eine volle Seite.
+       Schriftgrößen und Farben aus der gemeinsamen Druckskala (--print-*)
+       des Themes – ohne Theme greifen die Werte hinter dem Komma. */
     ".reveal .hotspot-legend-slide .hotspot-legend{display:block;list-style:none;"
-      + "margin:0;padding:0;text-align:left}",
-    ".reveal .hotspot-legend-slide .hotspot-legend li{display:flex;gap:14px;margin-bottom:16px;"
-      + "break-inside:avoid;align-items:flex-start;font-size:20px;line-height:1.4}",
-    ".reveal .hotspot-legend-slide .hotspot-legend .n{flex:0 0 auto;width:30px;height:30px;"
-      + "margin-top:1px;border-radius:50%;background:" + o.accent + ";color:#fff;font-size:15px;"
-      + "font-weight:800;display:flex;align-items:center;justify-content:center}",
-    ".reveal .hotspot-legend-slide .hotspot-legend .l{font-size:20px;font-weight:700;color:" + o.strong + "}",
-    ".reveal .hotspot-legend-slide .hotspot-legend .t{font-size:18px;color:" + o.text + "}"
+      + "margin:var(--print-title-after,20px) 0 0;padding:0;text-align:left}",
+    ".reveal .hotspot-legend-slide .hotspot-legend li{display:flex;gap:14px;margin-bottom:var(--print-gap,14px);"
+      + "break-inside:avoid;align-items:flex-start;font-size:var(--print-body,19px);line-height:var(--print-lh,1.4);"
+      + "color:var(--print-text," + o.text + ")}",
+    ".reveal .hotspot-legend-slide .hotspot-legend .n{flex:0 0 auto;width:28px;height:28px;"
+      + "margin-top:1px;border-radius:50%;background:var(--print-accent," + o.accent + ");color:#fff;"
+      + "font-size:var(--print-label,14px);font-weight:800;display:flex;align-items:center;justify-content:center;"
+      + "-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+    ".reveal .hotspot-legend-slide .hotspot-legend .l{font-size:var(--print-body,19px);font-weight:700;color:var(--print-ink," + o.strong + ")}",
+    ".reveal .hotspot-legend-slide .hotspot-legend .t{font-size:var(--print-body,19px);color:var(--print-text," + o.text + ")}"
   ];
-  css += "@media print{" + printRules.join('') + "}";
-  printRules.forEach(function (r) {
-    /* Jeden Selektor der Liste einzeln präfixen – sonst gälte ab dem
-       Komma alles auch außerhalb der Druckansicht. */
-    var i = r.indexOf('{');
-    var sel = r.slice(0, i).split(',').map(function (x) {
-      return 'html.print-pdf ' + x.trim();
-    }).join(',');
-    css += sel + r.slice(i);
-  });
+  css += printCSS(printRules.join(''));
 
   var el = document.createElement('style');
   el.id = 'hotspot-css';
@@ -273,6 +290,8 @@ var Plugin = {
       numbers:   c.numbers   === true,
       author:    c.author    === true,
       maximize:  c.maximize  !== false, /* Vollbild-Knopf in der Bildecke */
+      legendSuffix: c.legendSuffix != null ? c.legendSuffix : ' · Legend',  /* an den Kicker der Legendenseite */
+      legendContinued: c.legendContinued != null ? c.legendContinued : ' (continued)', /* Titel ab der 2. Legendenseite */
       strings:   {
         maximize: (c.strings && c.strings.maximize) || 'Bild groß zeigen',
         close:    (c.strings && c.strings.close)    || 'Schließen'
@@ -517,7 +536,7 @@ var Plugin = {
     }
 
     var ready = false;
-    var printMode = /(?:\?|&)print-pdf/.test(window.location.search);
+    var printMode = isPrintView(deck);
 
     /* Im PDF-Export kappt reveal alles, was über die feste Seitenhöhe einer
        Folie hinausragt (overflow:hidden auf der .pdf-page). Eine unter das
@@ -525,6 +544,68 @@ var Plugin = {
        Figur beim Drucken eine EIGENE Folie mit ihrer Legende – reveal macht
        daraus eine volle Seite, nichts wird abgeschnitten. Läuft nur bei
        ?print-pdf, im Vortrag entsteht also keine Extra-Folie. */
+    /* Webfonts werden erst geladen, wenn Text sie braucht – also die Schrift
+       der Folien ausdrücklich anfordern, damit die Legende mit den echten
+       Zeilenumbrüchen gemessen wird. */
+    function schriftGeladen() {
+      if (!document.fonts || !document.fonts.load) return Promise.resolve();
+      var host = (deck.getRevealElement && deck.getRevealElement()) || document.body;
+      var fam = getComputedStyle(host).fontFamily;
+      return Promise.all(['400', '700', '800'].map(function (w) {
+        return document.fonts.load(w + ' 19px ' + fam).catch(function () {});
+      })).then(function () { return document.fonts.ready; });
+    }
+
+    /* Eine Legenden-Folie im Aufbau der Bildfolie: Kicker, Titel, Liste. */
+    function legendCard(top, title, list) {
+      var card = document.createElement('div');
+      card.className = 'cardslide';            /* fügt sich in cards.css-Decks ein */
+      if (top) card.appendChild(top.cloneNode(true));
+      if (title) {
+        var h = document.createElement('h2');
+        h.textContent = title;
+        card.appendChild(h);
+      }
+      card.appendChild(list);
+      return card;
+    }
+
+    /* Legende auf Seiten verteilen: Höhen am echten CSS messen und so viele
+       Folien anlegen, wie die Einträge brauchen. reveal kappt alles, was über
+       die feste Seitenhöhe hinausragt – ohne Aufteilung fehlten bei vielen
+       Markern die letzten Einträge auf dem Papier. */
+    function splitLegend(host, top, title, legend) {
+      var items = [].slice.call(legend.children);
+      var cfg = (deck.getConfig && deck.getConfig()) || {};
+      var W = typeof cfg.width === 'number' ? cfg.width : 960;
+      var H = typeof cfg.height === 'number' ? cfg.height : 700;
+      /* Die Druckregeln hängen an html.print-pdf; reveal setzt die Klasse
+         erst beim Aufbau der Druckansicht – zum Messen schon jetzt. */
+      document.documentElement.classList.add('print-pdf');
+      var probe = document.createElement('div');
+      probe.className = 'hotspot-legend-slide';
+      probe.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + W + 'px';
+      var list = legend.cloneNode(true);
+      var card = legendCard(top, title, list);
+      card.style.height = 'auto';
+      card.style.position = 'relative';
+      probe.appendChild(card);
+      host.appendChild(probe);
+      var platz = H - list.offsetTop - (parseFloat(getComputedStyle(card).paddingBottom) || 0) - 8;
+      var hoehen = [].map.call(list.children, function (li) {
+        return li.offsetHeight + (parseFloat(getComputedStyle(li).marginBottom) || 0);
+      });
+      host.removeChild(probe);
+      if (!list.offsetParent && !hoehen.some(Boolean)) return [items];   /* kein Layout – eine Seite */
+      var seiten = [[]], h = 0;
+      items.forEach(function (li, i) {
+        if (h + hoehen[i] > platz && seiten[seiten.length - 1].length) { seiten.push([]); h = 0; }
+        seiten[seiten.length - 1].push(li);
+        h += hoehen[i];
+      });
+      return seiten;
+    }
+
     function buildPrintLegends() {
       var host = (deck.getRevealElement && deck.getRevealElement()) || document;
       [].forEach.call(host.querySelectorAll('.hotspot-block > .hotspot-legend'), function (legend) {
@@ -532,20 +613,31 @@ var Plugin = {
         legend.dataset.hsSlide = '1';
         var sourceSlide = legend.closest('section');
         if (!sourceSlide || !sourceSlide.parentNode) return;
-        var title = (sourceSlide.querySelector('h1,h2,h3') || {}).textContent || '';
-
-        var slide = document.createElement('section');
-        slide.className = 'hotspot-legend-slide';
-        var card = document.createElement('div');
-        card.className = 'cardslide';            /* fügt sich in cards.css-Decks ein */
-        if (title) {
-          var h = document.createElement('h2');
-          h.textContent = title;
-          card.appendChild(h);
+        var fig = legend.parentNode && legend.parentNode.querySelector('.hotspot');
+        var heading = sourceSlide.querySelector('h1,h2,h3');
+        /* eigener Drucktitel für die Legende: data-legend-title an der Abbildung */
+        var title = (fig && fig.getAttribute('data-legend-title')) || (heading || {}).textContent || '';
+        /* Kopfzeile der Bildfolie (Kicker im Cards-Theme) mitnehmen und als
+           Legende kennzeichnen – so sieht die Seite aus wie jede andere Folie. */
+        var top = sourceSlide.querySelector('.s-top');
+        if (top) {
+          top = top.cloneNode(true);
+          var lab = top.querySelector('.s-label');
+          if (lab && o.legendSuffix) lab.textContent = lab.textContent + o.legendSuffix;
         }
-        card.appendChild(legend.cloneNode(true));
-        slide.appendChild(card);
-        sourceSlide.parentNode.insertBefore(slide, sourceSlide.nextSibling);
+
+        var seiten = splitLegend(host.querySelector ? host : document.body, top, title, legend);
+        var nachher = sourceSlide.nextSibling;
+        seiten.forEach(function (eintraege, k) {
+          var list = legend.cloneNode(false);    /* gleiche Klasse, aria-hidden */
+          eintraege.forEach(function (li) { list.appendChild(li.cloneNode(true)); });
+          var slide = document.createElement('section');
+          slide.className = 'hotspot-legend-slide';
+          /* ab der zweiten Seite: Titel ohne Schlusspunkt + "(Fortsetzung)" */
+          var t2 = (k && title) ? title.replace(/[.:]\s*$/, '') + o.legendContinued : title;
+          slide.appendChild(legendCard(top, t2, list));
+          sourceSlide.parentNode.insertBefore(slide, nachher);
+        });
       });
     }
 
@@ -563,7 +655,7 @@ var Plugin = {
        Laden seine Druckansicht (?print-pdf) aufbaut und die Folienliste
        einliest. Später (in 'ready') eingefügte Folien zählt reveal nicht
        mehr mit; dann würden sie geklont oder am Blattrand gekappt. */
-    if (printMode) buildPrintLegends();
+    var bereit = printMode ? schriftGeladen().then(buildPrintLegends) : null;
 
     if (deck.on) {
       deck.on('ready', function () { ready = true; run(); });
@@ -580,6 +672,9 @@ var Plugin = {
     }
 
     Plugin.rebuild = run;
+    /* reveal wartet auf dieses Promise, bevor es die Druckansicht aufbaut –
+       die Legenden-Folien sind dann sicher in der Folienliste. */
+    if (bereit) return bereit;
   }
 };
 

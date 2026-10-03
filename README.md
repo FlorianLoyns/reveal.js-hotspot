@@ -178,13 +178,40 @@ slide, and the full legend — every number with its label and text — lands on
   heading always fit a single page. The markers keep their positions because
   they are percentages of the image.
 - The legend becomes its own reveal slide, so reveal paginates it natively — a
-  long legend simply flows onto a second sheet instead of being clipped. These
+  long legend is measured and split over as many sheets as it needs instead of being clipped. These
   extra slides exist **only** under `?print-pdf`; the on-screen talk never gets
   them.
 
 Fragment markers are forced visible for the print, so a step-by-step slide still
 shows all its dots. Bubbles and buttons are hidden. The on-slide legend is
 `aria-hidden` so screen readers do not read every text twice.
+
+The legend page takes over the kicker line of the picture slide (`.s-top`, e.g. in a cards theme) and marks it with `legendSuffix` (default `' · Legend'`). A separate print heading for the legend can be set with `data-legend-title` on the figure. In print the markers keep only their white ring — soft shadows would end up as grey boxes in many PDF viewers and printers.
+
+### Shared print tokens
+
+In print, sizes and colours are read from CSS custom properties. Set them once in your theme and every plugin of the family (quiz, sequence, glossary, quizgrid, hotspot) prints in the same type scale; without a theme each plugin falls back to its own defaults. Explicit plugin options (such as `printFontSize`) still win.
+
+```css
+:root{
+  --print-pad: 38px 54px 34px;   /* margin of generated pages */
+  --print-kicker: 21px;          /* small caps line above the title */
+  --print-kicker-track: .28em;
+  --print-rule: 2px solid #E7EBEF;
+  --print-title: 38px;
+  --print-title-after: 20px;
+  --print-lead: 22px;            /* question text */
+  --print-body: 19px;            /* body text, options, entries */
+  --print-meta: 16px;            /* secondary line – the minimum */
+  --print-label: 14px;           /* numbers, buttons, column heads */
+  --print-lh: 1.4;
+  --print-gap: 14px;
+  --print-ink: #0B1818; --print-text: #22312F; --print-muted: #5A6A75;
+  --print-accent: #2C4A6E;       /* numbers, kicker */
+  --print-ok: #639922;           /* reserved for the solution */
+  --print-line: #D9E0E7;
+}
+```
 
 ## Configuration
 
@@ -211,6 +238,8 @@ Reveal.initialize({
     numbers:  false,        // number all markers
     author:   false,        // author mode
     maximize: true,         // full-screen button in the figure corner
+    legendSuffix: ' · Legend', // added to the kicker of the printed legend page
+    legendContinued: ' (continued)', // added to the title from the second legend page on
     strings: {
       maximize: 'Bild groß zeigen',
       close:    'Schließen'
@@ -251,6 +280,14 @@ same licence,
 [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). This applies
 to the demo image only — the plugin code contains no third-party material and
 stays under the MIT licence.
+
+## Changelog
+
+**1.6.2** — Print detection unified across the plugin family: every print rule now applies both in the browser print dialog and in reveal’s `?print-pdf` view, so the on-screen preview looks like the PDF; the print view is recognised the same way everywhere (`?print-pdf` or `view: 'print'`).
+
+**1.6.1** — A long legend is split over as many printed pages as it needs (measured on the real CSS, after the web fonts have loaded) instead of being cut off at the bottom of the sheet. Further pages get `legendContinued` (default `' (continued)'`) after the title.
+
+**1.6.0** — Legend page laid out like a content slide (kicker line with `legendSuffix`, optional `data-legend-title`), sizes from the shared print tokens (`--print-*`), no soft marker shadows in print.
 
 ## Imprint
 
