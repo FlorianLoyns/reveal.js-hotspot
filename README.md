@@ -283,6 +283,8 @@ stays under the MIT licence.
 
 ## Changelog
 
+**1.6.3** — Colours aligned with the plugin family: the arrows of the full-screen view use the family secondary grey `#5A6A75` (was `#6B7B7B`).
+
 **1.6.2** — Print detection unified across the plugin family: every print rule now applies both in the browser print dialog and in reveal’s `?print-pdf` view, so the on-screen preview looks like the PDF; the print view is recognised the same way everywhere (`?print-pdf` or `view: 'print'`).
 
 **1.6.1** — A long legend is split over as many printed pages as it needs (measured on the real CSS, after the web fonts have loaded) instead of being cut off at the bottom of the sheet. Further pages get `legendContinued` (default `' (continued)'`) after the title.
