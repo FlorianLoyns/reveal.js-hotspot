@@ -1,5 +1,5 @@
 /*!
- * reveal.js-hotspot 1.6.2
+ * reveal.js-hotspot 1.6.3
  * Annotate an image in place: markers sit on the picture, a tap opens the
  * explanation right next to them, the next tap closes it. One behaviour, no
  * modes. The corner button opens the figure full screen in a multimodal-style
@@ -124,9 +124,9 @@
       + "align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}"
       /* Das Vergrößern-Zeichen ist dasselbe wie bei den zoombild-Links in
          cards.css: 30 px, Radius 9, helle Fläche mit Linienrand, Diagonal-
-         pfeile in #6B7B7B – die Trefferfläche bleibt trotzdem groß. */
+         pfeile in #5A6A75 – die Trefferfläche bleibt trotzdem groß. */
     + ".reveal .hotspot-zoom span{width:30px;height:30px;border-radius:9px;"
-      + "background:rgba(255,255,255,.88);border:1px solid " + o.line + ";color:#6B7B7B;"
+      + "background:rgba(255,255,255,.88);border:1px solid " + o.line + ";color:#5A6A75;"
       + "display:flex;align-items:center;justify-content:center;opacity:.62;transition:opacity .15s}"
     + ".reveal .hotspot-zoom:hover span{opacity:1}"
     + ".reveal .hotspot-zoom svg{width:17px;height:17px;stroke:currentColor;fill:none;"
